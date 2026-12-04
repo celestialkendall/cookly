@@ -2,6 +2,7 @@ import SwiftUI
 
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
+    @Environment(\.horizontalSizeClass) private var sizeClass
     @State private var showIdeas = false
 
     var body: some View {
@@ -28,8 +29,9 @@ struct HomeView: View {
                 }
                 .pickerStyle(.segmented)
 
-                ViewThatFits(in: .horizontal) {
+                if sizeClass == .regular {
                     HStack(alignment: .top, spacing: 16) { sections }
+                } else {
                     VStack(spacing: 16) { sections }
                 }
 
@@ -43,6 +45,19 @@ struct HomeView: View {
                         .padding()
                         .background(Theme.pink, in: Capsule())
                 }
+                .buttonStyle(.plain)
+
+                VStack(alignment: .leading, spacing: 12) {
+                    Text("Popular \(store.mode.rawValue) Ideas")
+                        .font(.title3.bold())
+                    ScrollView(.horizontal, showsIndicators: false) {
+                        HStack(spacing: 12) {
+                            ForEach(Recipes.all.filter { $0.mode == store.mode }) { recipe in
+                                RecipeCard(recipe: recipe)
+                            }
+                        }
+                    }
+                }
             }
             .padding()
             .frame(maxWidth: 900)
@@ -54,9 +69,7 @@ struct HomeView: View {
 
     @ViewBuilder private var sections: some View {
         ChipSection(title: "Your Ingredients", placeholder: "e.g. chicken breast", items: $store.ingredients)
-            .frame(minWidth: 300)
         ChipSection(title: "Foods You Like", placeholder: "e.g. brownies", items: $store.likes)
-            .frame(minWidth: 300)
     }
 }
 

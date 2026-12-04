@@ -43,11 +43,11 @@ struct RecipeRow: View {
                 Text(recipe.emoji)
                     .font(.largeTitle)
                     .frame(width: 56, height: 56)
-                    .background(Theme.chip, in: RoundedRectangle(cornerRadius: 12))
+                    .background(Theme.gradient(for: recipe), in: RoundedRectangle(cornerRadius: 12))
                 VStack(alignment: .leading, spacing: 4) {
                     Text(recipe.name).font(.headline)
                     HStack(spacing: 10) {
-                        Label("\(recipe.minutes) min", systemImage: "clock")
+                        Label(recipe.totalTime, systemImage: "clock")
                         Text(recipe.category)
                     }
                     .font(.caption)
@@ -64,48 +64,6 @@ struct RecipeRow: View {
             }
         }
         .listRowBackground(Theme.card)
-    }
-}
-
-struct RecipeDetailView: View {
-    @EnvironmentObject var store: AppStore
-    let recipe: Recipe
-
-    var body: some View {
-        List {
-            Section {
-                HStack {
-                    Text(recipe.emoji).font(.system(size: 56))
-                    VStack(alignment: .leading) {
-                        Text(recipe.name).font(.title2.bold())
-                        Label("\(recipe.minutes) min · \(recipe.category)", systemImage: "clock")
-                            .foregroundStyle(.secondary)
-                    }
-                }
-            }
-            Section("Ingredients") {
-                ForEach(recipe.ingredients, id: \.self) { Text($0.capitalized) }
-            }
-            Section("Steps") {
-                ForEach(Array(recipe.steps.enumerated()), id: \.offset) { index, step in
-                    HStack(alignment: .top) {
-                        Text("\(index + 1).").bold().foregroundStyle(Theme.pink)
-                        Text(step)
-                    }
-                }
-            }
-        }
-        .scrollContentBackground(.hidden)
-        .background(Theme.background)
-        .navigationBarTitleDisplayMode(.inline)
-        .toolbar {
-            Button {
-                store.toggleFavorite(recipe)
-            } label: {
-                Image(systemName: store.favoriteIDs.contains(recipe.id) ? "heart.fill" : "heart")
-            }
-            .accessibilityLabel("Favorite")
-        }
     }
 }
 
