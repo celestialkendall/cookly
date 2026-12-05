@@ -6,10 +6,10 @@ struct MyApp: App {
 
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            RootView()
                 .environmentObject(store)
                 .preferredColorScheme(.dark)
-                .tint(Theme.pink)
+                .fontDesign(.rounded)
         }
     }
 }

@@ -3,141 +3,195 @@ import SwiftUI
 struct HomeView: View {
     @EnvironmentObject var store: AppStore
     @Environment(\.horizontalSizeClass) private var sizeClass
-    @State private var showIdeas = false
 
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 20) {
-                HStack {
-                    Image(systemName: "frying.pan")
-                        .font(.title)
-                        .foregroundStyle(Theme.pink)
-                    Text("Cookly").font(.title.bold())
-                }
-
-                VStack(alignment: .leading, spacing: 6) {
-                    Text("What would you like to \(store.mode == .baking ? "bake" : "cook") today?")
-                        .font(.title2.bold())
-                    Text("Tell us what you have and what you like, and we'll suggest something delicious!")
-                        .foregroundStyle(.secondary)
-                }
-
-                Picker("Mode", selection: $store.mode) {
-                    ForEach(Mode.allCases) { mode in
-                        Text(mode.rawValue).tag(mode)
-                    }
-                }
-                .pickerStyle(.segmented)
-
+            VStack(alignment: .leading, spacing: 22) {
                 if sizeClass == .regular {
-                    HStack(alignment: .top, spacing: 16) { sections }
+                    HStack(alignment: .top, spacing: 24) {
+                        VStack(alignment: .leading, spacing: 18) {
+                            greeting
+                            searchBar
+                        }
+                        pantryCard.frame(width: 280)
+                    }
                 } else {
-                    VStack(spacing: 16) { sections }
+                    greeting
+                    searchBar
+                    pantryCard
                 }
 
-                Button {
-                    showIdeas = true
+                categoryChips
+                modePicker
+                recommended
+
+                NavigationLink {
+                    IdeasView()
                 } label: {
-                    Label("Get Ideas", systemImage: "sparkles")
-                        .font(.headline)
-                        .foregroundStyle(.black)
-                        .frame(maxWidth: .infinity)
-                        .padding()
-                        .background(Theme.pink, in: Capsule())
+                    PrimaryButtonLabel(title: "what can i make?", icon: "sparkles")
                 }
                 .buttonStyle(.plain)
-
-                VStack(alignment: .leading, spacing: 12) {
-                    Text("Popular \(store.mode.rawValue) Ideas")
-                        .font(.title3.bold())
-                    ScrollView(.horizontal, showsIndicators: false) {
-                        HStack(spacing: 12) {
-                            ForEach(Recipes.all.filter { $0.mode == store.mode }) { recipe in
-                                RecipeCard(recipe: recipe)
-                            }
-                        }
-                    }
-                }
             }
             .padding()
-            .frame(maxWidth: 900)
+            .frame(maxWidth: 1000)
             .frame(maxWidth: .infinity)
         }
         .background(Theme.background)
-        .navigationDestination(isPresented: $showIdeas) { IdeasView() }
+        .toolbar(.hidden, for: .navigationBar)
     }
 
-    @ViewBuilder private var sections: some View {
-        ChipSection(title: "Your Ingredients", placeholder: "e.g. chicken breast", items: $store.ingredients)
-        ChipSection(title: "Foods You Like", placeholder: "e.g. brownies", items: $store.likes)
+    private var greetingText: String {
+        let hour = Calendar.current.component(.hour, from: Date())
+        if hour < 12 { return "good morning!" }
+        if hour < 17 { return "good afternoon!" }
+        return "good evening!"
     }
-}
 
-struct ChipSection: View {
-    let title: String
-    let placeholder: String
-    @Binding var items: [String]
-    @State private var adding = false
-    @State private var newItem = ""
+    private var greeting: some View {
+        VStack(alignment: .leading, spacing: 6) {
+            HStack(spacing: 8) {
+                Text(greetingText)
+                    .font(.largeTitle.bold())
+                Image(systemName: "sparkle")
+                    .font(.title2)
+                    .foregroundStyle(Theme.gold)
+            }
+            Text("let's find something delicious...")
+                .foregroundStyle(.secondary)
+        }
+        .padding(.top, 8)
+    }
 
-    var body: some View {
-        VStack(alignment: .leading, spacing: 12) {
-            HStack {
-                Text(title).font(.headline)
+    private var searchBar: some View {
+        NavigationLink {
+            SearchView()
+        } label: {
+            HStack(spacing: 10) {
+                Image(systemName: "magnifyingglass")
+                Text("search for recipes...")
                 Spacer()
-                Button {
-                    newItem = ""
-                    adding = true
-                } label: {
-                    Label("Add", systemImage: "plus")
-                        .font(.subheadline)
-                        .padding(.horizontal, 10)
-                        .padding(.vertical, 4)
-                        .background(Theme.pink.opacity(0.25), in: Capsule())
+            }
+            .foregroundStyle(.secondary)
+            .padding(14)
+            .background(Theme.card, in: Capsule())
+            .overlay(Capsule().stroke(Color.white.opacity(0.06)))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var pantryCard: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("in your pantry:")
+                .font(.subheadline.bold())
+            if store.ingredients.isEmpty {
+                Text("your pantry is empty")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            } else {
+                HStack(spacing: 8) {
+                    ForEach(store.ingredients.prefix(3), id: \.self) { name in
+                        Text(PantryEmoji.emoji(for: name))
+                            .font(.title2)
+                            .frame(width: 44, height: 44)
+                            .background(Theme.chip, in: RoundedRectangle(cornerRadius: 12))
+                    }
+                    if store.ingredients.count > 3 {
+                        Text("+\(store.ingredients.count - 3)")
+                            .font(.subheadline.bold())
+                            .foregroundStyle(.secondary)
+                            .padding(.leading, 4)
+                    }
                 }
             }
+            Button {
+                Log.info("Home: view pantry tapped")
+                store.selectedTab = .pantry
+            } label: {
+                CapsuleLinkLabel(title: "view pantry")
+            }
+            .buttonStyle(.plain)
+        }
+        .padding()
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .background(Theme.card.opacity(0.9), in: RoundedRectangle(cornerRadius: 20))
+        .overlay(RoundedRectangle(cornerRadius: 20).stroke(Color.white.opacity(0.06)))
+    }
 
-            if items.isEmpty {
-                Text("Nothing added yet").foregroundStyle(.secondary).font(.subheadline)
-            } else {
-                FlowLayout {
-                    ForEach(items, id: \.self) { item in
-                        HStack(spacing: 6) {
-                            Text(item)
-                            Button {
-                                items.removeAll { $0 == item }
-                            } label: {
-                                Image(systemName: "xmark").font(.caption2)
-                            }
-                            .foregroundStyle(.secondary)
-                            .accessibilityLabel("Remove \(item)")
-                        }
-                        .font(.subheadline)
-                        .padding(.horizontal, 12)
-                        .padding(.vertical, 6)
-                        .background(Theme.chip, in: Capsule())
+    private var categoryChips: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 8) {
+                ForEach(RecipeFilter.allCases.filter { $0 != .all }) { filter in
+                    NavigationLink {
+                        SearchView(initialFilter: filter)
+                    } label: {
+                        Text(filter.rawValue)
+                            .font(.subheadline)
+                            .padding(.horizontal, 16)
+                            .padding(.vertical, 9)
+                            .background(Theme.chip, in: Capsule())
+                    }
+                    .buttonStyle(.plain)
+                }
+            }
+        }
+    }
+
+    private var modePicker: some View {
+        Picker("mode", selection: $store.mode) {
+            ForEach(Mode.allCases) { mode in
+                Label(mode.rawValue.lowercased(), systemImage: mode.icon).tag(mode)
+            }
+        }
+        .pickerStyle(.segmented)
+    }
+
+    private var recommended: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            HStack {
+                Text("recommended for you")
+                    .font(.title3.bold())
+                Image(systemName: "sparkle")
+                    .foregroundStyle(Theme.gold)
+                Spacer()
+                NavigationLink {
+                    SearchView(initialFilter: store.mode == .baking ? .baking : .all)
+                } label: {
+                    HStack(spacing: 2) {
+                        Text("see all")
+                        Image(systemName: "chevron.right")
+                    }
+                    .font(.subheadline)
+                    .foregroundStyle(.secondary)
+                }
+                .buttonStyle(.plain)
+            }
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 12) {
+                    ForEach(store.recommended().prefix(8)) { recipe in
+                        RecipeCard(recipe: recipe)
                     }
                 }
             }
         }
-        .padding()
-        .frame(maxWidth: .infinity, alignment: .leading)
-        .background(Theme.card, in: RoundedRectangle(cornerRadius: 16))
-        .alert("Add to \(title)", isPresented: $adding) {
-            TextField(placeholder, text: $newItem)
-            Button("Add") { addItems() }
-            Button("Cancel", role: .cancel) {}
-        } message: {
-            Text("Tip: separate several with commas.")
-        }
     }
+}
 
-    private func addItems() {
-        for part in newItem.split(separator: ",") {
-            let item = part.trimmingCharacters(in: .whitespaces).lowercased()
-            if !item.isEmpty && !items.contains(item) {
-                items.append(item)
-            }
-        }
+/// Picks an emoji for a pantry ingredient.
+enum PantryEmoji {
+    private static let map: [(String, String)] = [
+        ("chocolate chip", "🍫"), ("brown sugar", "🟫"), ("cream cheese", "🧀"), ("baking powder", "🥄"),
+        ("baking soda", "🥄"), ("soy sauce", "🥢"), ("breadcrumb", "🍞"), ("cinnamon", "🪵"),
+        ("chicken", "🍗"), ("turkey", "🦃"), ("beef", "🥩"), ("steak", "🥩"), ("bacon", "🥓"), ("fish", "🐟"),
+        ("shrimp", "🍤"), ("pasta", "🍝"), ("rice", "🍚"), ("flour", "🌾"), ("milk", "🥛"), ("cream", "🥛"),
+        ("yogurt", "🥛"), ("butter", "🧈"), ("cheese", "🧀"), ("sugar", "🍬"), ("egg", "🥚"), ("garlic", "🧄"),
+        ("onion", "🧅"), ("tortilla", "🫓"), ("bread", "🍞"), ("cocoa", "🍫"), ("chocolate", "🍫"),
+        ("vanilla", "🌼"), ("honey", "🍯"), ("lemon", "🍋"), ("tomato", "🍅"), ("potato", "🥔"),
+        ("carrot", "🥕"), ("broccoli", "🥦"), ("apple", "🍎"), ("banana", "🍌"), ("strawberr", "🍓"),
+        ("blueberr", "🫐"), ("corn", "🌽"), ("pepper", "🌶️"), ("salt", "🧂"), ("oil", "🫒"), ("water", "💧")
+    ]
+
+    static func emoji(for name: String) -> String {
+        let name = name.lowercased()
+        return map.first { name.contains($0.0) }?.1 ?? "🥫"
     }
 }

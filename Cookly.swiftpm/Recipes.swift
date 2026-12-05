@@ -138,6 +138,22 @@ enum Recipes {
                steps: ["Heat oven to 425°F (220°C).",
                        "Cut cold butter into flour and baking powder until crumbly.",
                        "Stir in milk to make a soft dough; pat out and cut.",
-                       "Bake 12–15 minutes until golden."])
+                       "Bake 12–15 minutes until golden."]),
+        Recipe.simple(id: "honey-garlic-bowls", name: "Honey Garlic Chicken Bowls", mode: .cooking, category: "Dinner", minutes: 30, emoji: "🍚",
+               ingredients: ["chicken", "rice", "honey", "garlic", "soy sauce"],
+               steps: ["Cook the rice.",
+                       "Cut chicken into bites and cook in a hot pan until 165°F (74°C) inside.",
+                       "Stir in garlic, honey and soy sauce; simmer 2 minutes until sticky.",
+                       "Serve the chicken over rice."]),
+        Recipe.simple(id: "stir-fry", name: "Chicken Stir Fry", mode: .cooking, category: "Dinner", minutes: 20, emoji: "🥢",
+               ingredients: ["chicken", "broccoli", "carrots", "soy sauce", "garlic"],
+               steps: ["Slice chicken thin and cook in a hot oiled pan until done; set aside.",
+                       "Stir-fry broccoli and carrots 3–4 minutes.",
+                       "Add garlic, soy sauce and the chicken; toss 1 minute and serve."]),
+        Recipe.simple(id: "garlic-toast", name: "Cheesy Garlic Toast", mode: .cooking, category: "Snack", minutes: 10, emoji: "🍞",
+               ingredients: ["bread", "butter", "garlic", "cheese"],
+               steps: ["Mix soft butter with minced garlic.",
+                       "Spread on bread and top with cheese.",
+                       "Bake or air fry at 400°F (200°C) for 5–6 minutes until melty."])
     ]
 }

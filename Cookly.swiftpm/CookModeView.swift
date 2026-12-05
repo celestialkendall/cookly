@@ -23,10 +23,10 @@ struct CookModeView: View {
     var body: some View {
         VStack(spacing: 16) {
             HStack {
-                Button("Done") { dismiss() }
+                Button("done") { dismiss() }
                     .font(.headline)
                 Spacer()
-                Text("Step \(index + 1) of \(pages.count)")
+                Text("step \(index + 1) of \(pages.count)")
                     .font(.subheadline)
                     .foregroundStyle(.secondary)
                 Spacer()
@@ -40,7 +40,7 @@ struct CookModeView: View {
             }
 
             ProgressView(value: Double(index + 1), total: Double(max(pages.count, 1)))
-                .tint(Theme.pink)
+                .tint(Theme.accent)
 
             TabView(selection: $index) {
                 ForEach(Array(pages.enumerated()), id: \.offset) { i, page in
@@ -49,7 +49,7 @@ struct CookModeView: View {
                         if let section = page.section {
                             Text(section.uppercased())
                                 .font(.subheadline.bold())
-                                .foregroundStyle(Theme.pink)
+                                .foregroundStyle(Theme.accent)
                                 .multilineTextAlignment(.center)
                         }
                         Text(page.step.text)
@@ -62,10 +62,10 @@ struct CookModeView: View {
                             } label: {
                                 Label("Start \(minutes) min timer", systemImage: "timer")
                                     .font(.headline)
-                                    .foregroundStyle(Theme.pink)
+                                    .foregroundStyle(Theme.accent)
                                     .padding(.horizontal, 18)
                                     .padding(.vertical, 10)
-                                    .background(Theme.pink.opacity(0.18), in: Capsule())
+                                    .background(Theme.accent.opacity(0.18), in: Capsule())
                             }
                             .buttonStyle(.plain)
                         }
@@ -82,7 +82,7 @@ struct CookModeView: View {
                 Button {
                     withAnimation { index -= 1 }
                 } label: {
-                    Label("Back", systemImage: "chevron.left")
+                    Label("back", systemImage: "chevron.left")
                         .font(.headline)
                         .frame(maxWidth: .infinity)
                         .padding()
@@ -99,7 +99,7 @@ struct CookModeView: View {
                         dismiss()
                     }
                 } label: {
-                    PrimaryButtonLabel(title: index < pages.count - 1 ? "Next" : "Finish",
+                    PrimaryButtonLabel(title: index < pages.count - 1 ? "next" : "finish",
                                        icon: index < pages.count - 1 ? "chevron.right" : "checkmark")
                 }
                 .buttonStyle(.plain)
@@ -108,7 +108,11 @@ struct CookModeView: View {
         .padding()
         .background(Theme.background)
         .onAppear { UIApplication.shared.isIdleTimerDisabled = true }
-        .onDisappear { UIApplication.shared.isIdleTimerDisabled = false }
+        .onDisappear {
+            UIApplication.shared.isIdleTimerDisabled = false
+            Log.info("Cook mode closed on step \(index + 1) of \(pages.count)")
+        }
+        .onChange(of: index) { Log.info("Cook mode: step \(index + 1) of \(pages.count)") }
         .sheet(item: $timer) { request in
             TimerView(request: request)
                 .presentationDetents([.medium])

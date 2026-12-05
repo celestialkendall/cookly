@@ -33,7 +33,7 @@ struct TimerView: View {
             Text(finished ? "Time's up!" : format(remaining))
                 .font(.system(size: 64, weight: .bold, design: .rounded))
                 .monospacedDigit()
-                .foregroundStyle(finished ? Theme.pink : Color.primary)
+                .foregroundStyle(finished ? Theme.accent : Color.primary)
 
             HStack(spacing: 16) {
                 Button {
@@ -49,7 +49,7 @@ struct TimerView: View {
                     Label(endDate == nil ? "Start" : "Pause", systemImage: endDate == nil ? "play.fill" : "pause.fill")
                         .foregroundStyle(.black)
                         .padding(.horizontal, 24).padding(.vertical, 10)
-                        .background(Theme.pink, in: Capsule())
+                        .background(Theme.accent, in: Capsule())
                 }
                 .disabled(finished)
                 Button {
@@ -76,6 +76,7 @@ struct TimerView: View {
             if remaining <= 0 {
                 self.endDate = nil
                 finished = true
+                Log.info("Timer finished: \(request.minutes) min")
                 UINotificationFeedbackGenerator().notificationOccurred(.success)
                 AudioServicesPlaySystemSound(1005)
             }
@@ -85,9 +86,11 @@ struct TimerView: View {
     private func start() {
         guard remaining > 0 else { return }
         endDate = Date().addingTimeInterval(remaining)
+        Log.info("Timer running: \(Int(remaining)) seconds left")
     }
 
     private func pause() {
+        Log.info("Timer paused")
         if let endDate { remaining = max(0, endDate.timeIntervalSinceNow) }
         endDate = nil
     }
